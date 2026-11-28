@@ -1,0 +1,46 @@
+# --- Materi lokal Madras (tidak untuk publik) ---
+/Kajian/
+/Profile/
+*.pdf
+Tanpa judul*.png
+
+# --- Local tooling ---
+/.local/
+
+# dependencies
+/node_modules
+/.pnp
+.pnp.js
+
+# testing
+/coverage
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+
+# next.js
+/.next/
+/out/
+/build
+
+# misc
+.DS_Store
+Thumbs.db
+*.pem
+npm-debug.log*
+
+# env files (secrets) — only .env.example is committed
+.env
+.env.*
+!.env.example
+
+# vercel
+.vercel
+
+# typescript
+*.tsbuildinfo
+next-env.d.ts
+
+# local uploads (dev without Blob token)
+/media

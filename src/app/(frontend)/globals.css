@@ -1,0 +1,347 @@
+@import 'tailwindcss';
+
+/* ------------------------------------------------------------------
+   Madras Institute — design tokens
+   Warna gold & navy disampling dari file logo resmi (PNG 6250px):
+   gold #BB9436, navy #06325C. Lihat docs/DESIGN_SYSTEM.md.
+   ------------------------------------------------------------------ */
+@theme {
+  --color-gold: #bb9436;
+  --color-gold-soft: #d6bd7f;
+  --color-gold-deep: #8a6a1f; /* gold untuk teks kecil di latar terang (AA) */
+  --color-navy: #06325c;
+  --color-navy-deep: #04223f;
+  --color-night: #0a1420;
+  --color-night-soft: #121f30;
+  --color-ivory: #f4f0e6;
+  --color-paper: #fbf8f1;
+  --color-ink: #18212b;
+  --color-ink-soft: #46505c;
+  --color-mist: #a9b4c2;
+  --color-line: #ddd5c3;
+  --color-line-dark: #24344a;
+
+  --font-serif: var(--font-newsreader), 'Iowan Old Style', Georgia, serif;
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-arabic: var(--font-amiri), 'Traditional Arabic', 'Scheherazade New', serif;
+
+  --text-display: clamp(2.75rem, 1.6rem + 5.6vw, 6.5rem);
+  --text-display--line-height: 0.98;
+  --text-headline: clamp(2rem, 1.35rem + 3vw, 3.75rem);
+  --text-headline--line-height: 1.05;
+
+  --breakpoint-xs: 24rem;
+
+  --ease-cinematic: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@layer base {
+  :root {
+    color-scheme: light;
+    --header-h: 4.25rem;
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+    scroll-padding-top: calc(var(--header-h) + 1rem);
+  }
+
+  body {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  ::selection {
+    background: color-mix(in srgb, var(--color-gold) 35%, transparent);
+    color: inherit;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-gold);
+    outline-offset: 3px;
+    border-radius: 2px;
+  }
+
+  [lang='ar'] {
+    font-family: var(--font-arabic);
+    line-height: 1.9;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+}
+
+@layer components {
+  .container-x {
+    width: 100%;
+    max-width: 78rem;
+    margin-inline: auto;
+    padding-inline: clamp(1.25rem, 4vw, 3rem);
+  }
+
+  .eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+    font-family: var(--font-sans);
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+  }
+  .eyebrow::before {
+    content: '';
+    width: 2rem;
+    height: 1px;
+    background: currentColor;
+    opacity: 0.7;
+  }
+
+  .link-underline {
+    background-image: linear-gradient(currentColor, currentColor);
+    background-size: 0% 1px;
+    background-position: 0 100%;
+    background-repeat: no-repeat;
+    transition: background-size 0.4s var(--ease-cinematic);
+  }
+  .link-underline:hover,
+  .link-underline:focus-visible {
+    background-size: 100% 1px;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem;
+    min-height: 3rem;
+    padding: 0.75rem 1.4rem;
+    font-size: 0.9rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    border-radius: 999px;
+    transition:
+      background-color 0.25s ease,
+      color 0.25s ease,
+      border-color 0.25s ease,
+      transform 0.25s var(--ease-cinematic);
+  }
+  .btn:active {
+    transform: translateY(1px);
+  }
+  .btn-gold {
+    background: var(--color-gold);
+    color: var(--color-night);
+  }
+  .btn-gold:hover {
+    background: var(--color-gold-soft);
+  }
+  .btn-ghost-light {
+    border: 1px solid color-mix(in srgb, var(--color-ivory) 35%, transparent);
+    color: var(--color-ivory);
+  }
+  .btn-ghost-light:hover {
+    border-color: var(--color-gold);
+    color: var(--color-gold-soft);
+  }
+  .btn-ink {
+    background: var(--color-navy);
+    color: var(--color-ivory);
+  }
+  .btn-ink:hover {
+    background: var(--color-navy-deep);
+  }
+  .btn-outline {
+    border: 1px solid var(--color-line);
+    color: var(--color-ink);
+  }
+  .btn-outline:hover {
+    border-color: var(--color-navy);
+  }
+
+  /* Garis-garis halaman kitab — ornamen bermakna, bukan dekorasi generik. */
+  .ruled-lines {
+    background-image: repeating-linear-gradient(
+      to bottom,
+      transparent 0,
+      transparent 2.35rem,
+      color-mix(in srgb, var(--color-gold) 16%, transparent) 2.35rem,
+      color-mix(in srgb, var(--color-gold) 16%, transparent) calc(2.35rem + 1px)
+    );
+  }
+
+  .grain::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.06;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  /* ---------------- Tipografi artikel (prose) ---------------- */
+  .prose-madras {
+    font-family: var(--font-serif);
+    font-size: clamp(1.1rem, 1.02rem + 0.35vw, 1.25rem);
+    line-height: 1.75;
+    color: var(--color-ink);
+    max-width: 40rem;
+  }
+  .prose-madras > * + * {
+    margin-top: 1.25em;
+  }
+  .prose-madras h2,
+  .prose-madras h3,
+  .prose-madras h4 {
+    font-family: var(--font-serif);
+    color: var(--color-navy-deep);
+    line-height: 1.2;
+    scroll-margin-top: calc(var(--header-h) + 1.5rem);
+  }
+  .prose-madras h2 {
+    font-size: 1.75em;
+    margin-top: 2em;
+    font-weight: 500;
+  }
+  .prose-madras h3 {
+    font-size: 1.35em;
+    margin-top: 1.75em;
+    font-weight: 500;
+  }
+  .prose-madras h4 {
+    font-size: 1.1em;
+    margin-top: 1.5em;
+    font-weight: 600;
+  }
+  .prose-madras a {
+    color: var(--color-navy);
+    text-decoration: underline;
+    text-decoration-color: var(--color-gold);
+    text-underline-offset: 0.2em;
+    text-decoration-thickness: 1px;
+  }
+  .prose-madras a:hover {
+    text-decoration-thickness: 2px;
+  }
+  .prose-madras blockquote {
+    border-left: 2px solid var(--color-gold);
+    padding: 0.25em 0 0.25em 1.25em;
+    font-style: italic;
+    color: var(--color-ink-soft);
+    font-size: 1.08em;
+  }
+  .prose-madras ul,
+  .prose-madras ol {
+    padding-left: 1.4em;
+  }
+  .prose-madras ul {
+    list-style: disc;
+  }
+  .prose-madras ol {
+    list-style: decimal;
+  }
+  .prose-madras li + li {
+    margin-top: 0.4em;
+  }
+  .prose-madras li::marker {
+    color: var(--color-gold-deep);
+  }
+  .prose-madras hr {
+    border: 0;
+    height: 1px;
+    width: 4rem;
+    margin: 2.5em auto;
+    background: var(--color-gold);
+  }
+  .prose-madras figure img,
+  .prose-madras > img,
+  .prose-madras picture img {
+    width: 100%;
+    height: auto;
+    border-radius: 4px;
+  }
+  .prose-madras figcaption {
+    margin-top: 0.6em;
+    font-family: var(--font-sans);
+    font-size: 0.8rem;
+    color: var(--color-ink-soft);
+  }
+  .prose-madras code {
+    font-size: 0.85em;
+    background: var(--color-ivory);
+    padding: 0.1em 0.35em;
+    border-radius: 3px;
+  }
+  .prose-madras table {
+    width: 100%;
+    font-family: var(--font-sans);
+    font-size: 0.9rem;
+    border-collapse: collapse;
+    display: block;
+    overflow-x: auto;
+  }
+  .prose-madras th,
+  .prose-madras td {
+    border-bottom: 1px solid var(--color-line);
+    padding: 0.5rem 0.75rem;
+    text-align: left;
+  }
+  .prose-madras [lang='ar'],
+  .prose-madras [dir='rtl'] {
+    font-family: var(--font-arabic);
+    font-size: 1.2em;
+  }
+}
+
+/* ---------------- Entrance scene ---------------- */
+.intro-scene {
+  display: none;
+}
+html[data-intro='play'] .intro-scene {
+  display: flex;
+  /* Pengaman: bila JavaScript gagal, layar intro hilang sendiri. */
+  animation: intro-failsafe 0.6s ease 6s forwards;
+}
+html[data-intro='play'] body {
+  overflow: hidden;
+}
+/* State awal sebelum GSAP mengambil alih (mencegah kilatan emblem utuh). */
+html[data-intro='play'] .intro-scene [data-layer],
+html[data-intro='play'] .intro-scene [data-letter],
+html[data-intro='play'] .intro-scene [data-glow] {
+  opacity: 0;
+}
+html[data-intro='play'] .intro-scene [data-rule] {
+  transform: scaleX(0);
+}
+@keyframes intro-failsafe {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+/* Elemen yang akan dianimasikan tetap terlihat tanpa JS. GSAP hanya
+   mengatur state awal ketika berjalan. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important; /* hormati preferensi pengguna */
+    animation-duration: 0.01ms !important;
+  }
+}
+
+@media print {
+  header,
+  footer,
+  .no-print {
+    display: none !important;
+  }
+}
