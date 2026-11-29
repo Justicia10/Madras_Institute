@@ -11,6 +11,13 @@
 
 ## 2. Database Neon
 
+> **Status (29 Nov 2026): sudah disiapkan.** Project `Madras_Institute`
+> (`empty-cloud-40974026`, region `aws-ap-southeast-1`, Postgres 18) memiliki branch
+> `production` (default) dan `development`. Keduanya sudah dimigrasi dan di-seed.
+> Connection string pooled + `PAYLOAD_SECRET` yang disiapkan ada di
+> `.local/neon-connections.env` (lokal, tidak di-commit).
+> Branch `development` dipakai untuk environment **Preview** di Vercel.
+
 1. Buat project Neon, region **AWS ap-southeast-1 (Singapore)**.
 2. Buat dua branch/database terpisah: `production` dan `preview` (opsional `development`).
 3. Salin **pooled connection string** (host berisi `-pooler`) + `?sslmode=require` untuk
@@ -18,11 +25,23 @@
 
 ## 3. Vercel Blob
 
+> **Status (29 Nov 2026): sudah dibuat.** Store `madras-media` (Production) dan
+> `madras-media-preview` (Preview), region `sin1`, akses publik, token sudah terpasang
+> otomatis di project.
+
 1. Di Vercel → Storage → **Blob** → buat store (mis. `madras-media`).
 2. Hubungkan ke project; Vercel menambahkan `BLOB_READ_WRITE_TOKEN` otomatis.
    Untuk isolasi, gunakan store berbeda bagi Preview dan Production.
 
 ## 4. Project Vercel
+
+> **Status (29 Nov 2026): sudah di-deploy.** Project `madras-institute` (akun
+> `alwafymatahari-8599`, Hobby) → https://madras-institute.vercel.app. Env Production &
+> Preview sudah diisi (lihat tabel), plus `ENABLE_EXPERIMENTAL_COREPACK=1` agar Vercel
+> memakai pnpm 11 dari `packageManager`. Deploy pertama dilakukan lewat CLI
+> (`vercel deploy --prod`). **Belum tersambung ke GitHub**: aktifkan *Login Connection*
+> GitHub di https://vercel.com/account/settings/authentication lalu jalankan
+> `vercel git connect`.
 
 1. Import repo GitHub. Framework terdeteksi Next.js; `vercel.json` sudah mengatur
    `installCommand` (pnpm via Corepack), `buildCommand` (`pnpm run vercel-build` →
@@ -45,10 +64,12 @@
 ## 5. Setelah deploy pertama
 
 1. Buka `https://<domain>/admin` → buat **admin pertama** (otomatis berperan Admin).
-2. Jalankan seed konten resmi sekali (dari komputer lokal, diarahkan ke DB target):
+2. Seed konten resmi sudah dijalankan untuk branch `production` dan `development`. Bila perlu
+   mengulang, arahkan ke DB target **dan** set `NODE_ENV=production` agar Payload tidak
+   memakai mode push development:
 
    ```powershell
-   $env:DATABASE_URL="<pooled-url-production>"; pnpm seed
+   $env:NODE_ENV="production"; $env:DATABASE_URL="<pooled-url>"; pnpm seed
    ```
 
    Seed bersifat idempoten: hanya membuat program, halaman esai/latar belakang, dan
