@@ -39,9 +39,9 @@
 > `alwafymatahari-8599`, Hobby) → https://madras-institute.vercel.app. Env Production &
 > Preview sudah diisi (lihat tabel), plus `ENABLE_EXPERIMENTAL_COREPACK=1` agar Vercel
 > memakai pnpm 11 dari `packageManager`. Deploy pertama dilakukan lewat CLI
-> (`vercel deploy --prod`). **Belum tersambung ke GitHub**: aktifkan *Login Connection*
-> GitHub di https://vercel.com/account/settings/authentication lalu jalankan
-> `vercel git connect`.
+> (`vercel deploy --prod`).
+> **GitHub tersambung** (`Justicia10/Madras_Institute`, production branch `main`):
+> setiap push ke `main` → Production; branch/PR lain → Preview.
 
 1. Import repo GitHub. Framework terdeteksi Next.js; `vercel.json` sudah mengatur
    `installCommand` (pnpm via Corepack), `buildCommand` (`pnpm run vercel-build` →
