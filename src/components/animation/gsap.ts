@@ -1,20 +1,26 @@
 'use client'
 
-import { gsap } from 'gsap'
-import { ScrollTrigger } from 'gsap/ScrollTrigger'
+import type { gsap as GsapType } from 'gsap'
+import type { ScrollTrigger as ScrollTriggerType } from 'gsap/ScrollTrigger'
 
-let registered = false
+export type GsapModules = { gsap: typeof GsapType; ScrollTrigger: typeof ScrollTriggerType }
 
-/** Registrasi plugin GSAP sekali, hanya di client. */
-export function getGsap() {
-  if (!registered && typeof window !== 'undefined') {
-    gsap.registerPlugin(ScrollTrigger)
-    // Animasi dijeda otomatis saat tab tidak aktif (lagSmoothing bawaan),
-    // dan ScrollTrigger tidak menghitung ulang saat address bar mobile bergerak.
-    ScrollTrigger.config({ ignoreMobileResize: true })
-    registered = true
+let loading: Promise<GsapModules> | null = null
+
+/**
+ * Memuat GSAP + ScrollTrigger secara dinamis (chunk terpisah, setelah konten tampil)
+ * agar tidak membebani pemuatan awal di HP (audit Des 2026 #3). Plugin diregistrasi sekali.
+ */
+export function loadGsap(): Promise<GsapModules> {
+  if (!loading) {
+    loading = Promise.all([import('gsap'), import('gsap/ScrollTrigger')]).then(([g, st]) => {
+      g.gsap.registerPlugin(st.ScrollTrigger)
+      // ScrollTrigger tidak menghitung ulang saat address bar mobile bergerak.
+      st.ScrollTrigger.config({ ignoreMobileResize: true })
+      return { gsap: g.gsap, ScrollTrigger: st.ScrollTrigger }
+    })
   }
-  return { gsap, ScrollTrigger }
+  return loading
 }
 
 export const MEDIA = {

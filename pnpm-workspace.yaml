@@ -2,3 +2,9 @@ allowBuilds:
   esbuild: true
   sharp: true
   unrs-resolver: true
+
+# Override dependensi tidak langsung yang rentan (audit Des 2026 #5).
+overrides:
+  dompurify: ^3.5.0
+  happy-dom: ^21.0.4
+  cross-spawn: ^7.1.1

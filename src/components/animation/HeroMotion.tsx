@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, type ReactNode } from 'react'
 
-import { getGsap, INTRO_DONE_EVENT, isIntroPlaying, MEDIA } from './gsap'
+import { INTRO_DONE_EVENT, isIntroPlaying, loadGsap, MEDIA } from './gsap'
 
 /**
  * Layered parallax hero. Anak dengan `data-depth` (0–1) bergerak dengan
@@ -15,12 +15,16 @@ export function HeroMotion({ children, className }: { children: ReactNode; class
   useEffect(() => {
     const root = ref.current
     if (!root) return
-    const { gsap } = getGsap()
-    const mm = gsap.matchMedia()
+    // Dicatat sinkron: animasi masuk hero hanya dipakai bila intro diputar.
+    // Pada kunjungan ulang hero langsung tampil (lebih cepat, tanpa kedipan).
+    const withIntro = isIntroPlaying()
+    let mm: gsap.MatchMedia | null = null
+    let cancelled = false
 
-    mm.add(
-      { desktop: MEDIA.desktop, tablet: MEDIA.tablet, mobile: MEDIA.mobile },
-      (context) => {
+    loadGsap().then(({ gsap }) => {
+      if (cancelled) return
+      mm = gsap.matchMedia()
+      mm.add({ desktop: MEDIA.desktop, tablet: MEDIA.tablet, mobile: MEDIA.mobile }, (context) => {
         const { desktop, tablet } = context.conditions as Record<string, boolean>
         // Mobile: amplitudo kecil dan lebih sedikit lapisan.
         const amplitude = desktop ? 220 : tablet ? 140 : 70
@@ -51,6 +55,7 @@ export function HeroMotion({ children, className }: { children: ReactNode; class
           })
         }
 
+        if (!withIntro) return
         const entering = root.querySelectorAll('[data-hero-in]')
         const tl = gsap.timeline({ paused: true })
         tl.from(entering, {
@@ -67,10 +72,13 @@ export function HeroMotion({ children, className }: { children: ReactNode; class
           play()
         }
         return () => window.removeEventListener(INTRO_DONE_EVENT, play)
-      },
-    )
+      })
+    })
 
-    return () => mm.revert()
+    return () => {
+      cancelled = true
+      mm?.revert()
+    }
   }, [])
 
   return (

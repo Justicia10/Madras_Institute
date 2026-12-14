@@ -54,6 +54,7 @@
 | `PAYLOAD_SECRET` | string acak ≥ 32 karakter | string acak **berbeda** |
 | `DATABASE_URL` | Neon branch `production` (pooled) | Neon branch `preview` |
 | `BLOB_READ_WRITE_TOKEN` | token store production | token store preview |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `EMAIL_FROM_ADDRESS` | opsional — email reset kata sandi (lihat `.env.example`) | opsional |
 
 > `NEXT_PUBLIC_SITE_URL` di-inline saat build; ubah variabel lalu **redeploy**.
 > Payload memakai nilainya untuk `serverURL`, CORS, dan CSRF — login CMS gagal bila

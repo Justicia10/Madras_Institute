@@ -1,12 +1,22 @@
 /** URL dasar situs, dibaca dari environment (tanpa garis miring di akhir). */
 export function getSiteUrl(): string {
+  const env = process.env
+  const https = (host?: string) => (host ? `https://${host}` : '')
+  // Preview: pakai alamat branch/deployment itu sendiri, bukan domain production,
+  // agar login CMS (CORS/CSRF Payload) berfungsi di URL preview.
   const fromEnv =
-    process.env.NEXT_PUBLIC_SITE_URL ||
-    (process.env.VERCEL_PROJECT_PRODUCTION_URL
-      ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
-      : '') ||
-    (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : '')
+    env.VERCEL_ENV === 'preview'
+      ? https(env.VERCEL_BRANCH_URL) || https(env.VERCEL_URL)
+      : env.NEXT_PUBLIC_SITE_URL || https(env.VERCEL_PROJECT_PRODUCTION_URL) || https(env.VERCEL_URL)
   return (fromEnv || 'http://localhost:3000').replace(/\/+$/, '')
+}
+
+/** Origin yang boleh memakai cookie CMS (CORS/CSRF): alamat situs + alamat deployment ini. */
+export function getAllowedOrigins(): string[] {
+  const hosts = [process.env.VERCEL_URL, process.env.VERCEL_BRANCH_URL]
+    .filter((h): h is string => Boolean(h))
+    .map((h) => `https://${h}`)
+  return Array.from(new Set([getSiteUrl(), ...hosts]))
 }
 
 export function absoluteUrl(path = '/'): string {

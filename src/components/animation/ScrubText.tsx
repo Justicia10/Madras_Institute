@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from 'react'
 
-import { getGsap, MEDIA } from './gsap'
+import { loadGsap, MEDIA } from './gsap'
 
 type ScrubTextProps = {
   text: string
@@ -26,35 +26,42 @@ export function ScrubText({ text, className, accents = [], as = 'p', id }: Scrub
   useEffect(() => {
     const el = ref.current
     if (!el) return
-    const { gsap } = getGsap()
-    const mm = gsap.matchMedia()
+    let mm: gsap.MatchMedia | null = null
+    let cancelled = false
+    loadGsap().then(({ gsap }) => {
+      if (cancelled) return
+      mm = gsap.matchMedia()
 
-    mm.add({ desktop: MEDIA.desktop, motion: MEDIA.motion }, (context) => {
-      const { desktop, motion } = context.conditions as Record<string, boolean>
-      if (!motion) return
-      const spans = el.querySelectorAll('[data-word]')
-      const pinTarget = desktop ? el.closest('[data-pin]') : null
-      gsap.fromTo(
-        spans,
-        { opacity: 0.16 },
-        {
-          opacity: 1,
-          ease: 'none',
-          stagger: 0.08,
-          scrollTrigger: pinTarget
-            ? {
-                trigger: pinTarget,
-                start: 'top top',
-                end: '+=90%',
-                scrub: 0.5,
-                pin: true,
-                anticipatePin: 1,
-              }
-            : { trigger: el, start: 'top 80%', end: 'bottom 45%', scrub: true },
-        },
-      )
+      mm.add({ desktop: MEDIA.desktop, motion: MEDIA.motion }, (context) => {
+        const { desktop, motion } = context.conditions as Record<string, boolean>
+        if (!motion) return
+        const spans = el.querySelectorAll('[data-word]')
+        const pinTarget = desktop ? el.closest('[data-pin]') : null
+        gsap.fromTo(
+          spans,
+          { opacity: 0.16 },
+          {
+            opacity: 1,
+            ease: 'none',
+            stagger: 0.08,
+            scrollTrigger: pinTarget
+              ? {
+                  trigger: pinTarget,
+                  start: 'top top',
+                  end: '+=90%',
+                  scrub: 0.5,
+                  pin: true,
+                  anticipatePin: 1,
+                }
+              : { trigger: el, start: 'top 80%', end: 'bottom 45%', scrub: true },
+          },
+        )
+      })
     })
-    return () => mm.revert()
+    return () => {
+      cancelled = true
+      mm?.revert()
+    }
   }, [text])
 
   const Tag = as

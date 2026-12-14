@@ -44,3 +44,17 @@ next-env.d.ts
 
 # local uploads (dev without Blob token)
 /media
+
+# --- Claude Code tooling ---
+# Pengaturan pribadi per mesin (hook GSD berisi path Windows lokal)
+.claude/settings.local.json
+# GSD Core dipasang lokal (±16 MB, bisa dipasang ulang):
+#   npx @opengsd/gsd-core@latest --claude --local --relative-includes
+.claude/gsd-core/
+.claude/agents/
+.claude/commands/
+.claude/hooks/
+.claude/scripts/
+.claude/.gsd-profile
+.claude/gsd-*.json
+.claude/gsd-migration-journal/
