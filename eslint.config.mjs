@@ -27,6 +27,7 @@ const eslintConfig = [
       '.next/',
       'node_modules/',
       '.local/',
+      '.claude/',
       'public/sw.js',
       'src/payload-types.ts',
       'src/payload-generated-schema.ts',

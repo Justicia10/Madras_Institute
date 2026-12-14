@@ -1,10 +1,10 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 
 import { buildNavigation } from '@/components/layout/navigation'
 import { textToLexical } from '@/lib/lexical-builder'
 import { estimateReadingTime, extractToc, headingId, lexicalToPlainText } from '@/lib/lexical'
 import { isValidSlug, slugify } from '@/lib/slugify'
-import { safeInternalPath, sanitizeHref } from '@/lib/urls'
+import { getAllowedOrigins, getSiteUrl, safeInternalPath, sanitizeHref } from '@/lib/urls'
 import { validateHttpsUrl } from '@/lib/validators'
 
 describe('slugify', () => {
@@ -77,6 +77,31 @@ describe('url safety', () => {
     expect(validateHttpsUrl('https://instagram.com/x')).toBe(true)
     expect(validateHttpsUrl('http://instagram.com/x')).not.toBe(true)
     expect(validateHttpsUrl('bukan url')).not.toBe(true)
+  })
+})
+
+describe('getSiteUrl per environment', () => {
+  const keys = ['VERCEL_ENV', 'VERCEL_URL', 'VERCEL_BRANCH_URL', 'VERCEL_PROJECT_PRODUCTION_URL', 'NEXT_PUBLIC_SITE_URL'] as const
+  const saved = Object.fromEntries(keys.map((k) => [k, process.env[k]]))
+  const set = (vars: Partial<Record<(typeof keys)[number], string>>) => {
+    for (const k of keys) delete process.env[k]
+    Object.assign(process.env, vars)
+  }
+  afterEach(() => set(Object.fromEntries(Object.entries(saved).filter(([, v]) => v !== undefined)) as never))
+
+  it('preview memakai alamat branch, bukan domain production', () => {
+    set({ VERCEL_ENV: 'preview', VERCEL_URL: 'app-abc.vercel.app', VERCEL_BRANCH_URL: 'app-git-fix.vercel.app', VERCEL_PROJECT_PRODUCTION_URL: 'madras.vercel.app' })
+    expect(getSiteUrl()).toBe('https://app-git-fix.vercel.app')
+    expect(getAllowedOrigins()).toEqual(['https://app-git-fix.vercel.app', 'https://app-abc.vercel.app'])
+  })
+  it('production memakai NEXT_PUBLIC_SITE_URL', () => {
+    set({ VERCEL_ENV: 'production', VERCEL_URL: 'app-abc.vercel.app', VERCEL_PROJECT_PRODUCTION_URL: 'madras.vercel.app', NEXT_PUBLIC_SITE_URL: 'https://madras.id/' })
+    expect(getSiteUrl()).toBe('https://madras.id')
+    expect(getAllowedOrigins()).toContain('https://app-abc.vercel.app')
+  })
+  it('lokal jatuh ke localhost', () => {
+    set({})
+    expect(getSiteUrl()).toBe('http://localhost:3000')
   })
 })
 

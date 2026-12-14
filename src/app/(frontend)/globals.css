@@ -8,7 +8,7 @@
 @theme {
   --color-gold: #bb9436;
   --color-gold-soft: #d6bd7f;
-  --color-gold-deep: #8a6a1f; /* gold untuk teks kecil di latar terang (AA) */
+  --color-gold-deep: #7a5c18; /* gold untuk teks kecil di latar terang: 5,5:1 di ivory (AA) */
   --color-navy: #06325c;
   --color-navy-deep: #04223f;
   --color-night: #0a1420;

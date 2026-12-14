@@ -10,22 +10,24 @@ import { getSiteUrl } from '@/lib/urls'
 
 import './globals.css'
 
+// subsets = yang di-preload saja; latin-ext (ā, ṣ, ḥ transliterasi) tetap tersedia
+// lewat unicode-range dan dimuat hanya saat dibutuhkan (audit Des 2026 #3).
 const newsreader = Newsreader({
-  subsets: ['latin', 'latin-ext'],
+  subsets: ['latin'],
   style: ['normal', 'italic'],
   variable: '--font-newsreader',
   display: 'swap',
 })
 
 const jakarta = Plus_Jakarta_Sans({
-  subsets: ['latin', 'latin-ext'],
+  subsets: ['latin'],
   variable: '--font-jakarta',
   display: 'swap',
 })
 
 const amiri = Amiri({
   subsets: ['arabic'],
-  weight: ['400', '700'],
+  weight: ['400'],
   variable: '--font-amiri',
   display: 'swap',
   preload: false,

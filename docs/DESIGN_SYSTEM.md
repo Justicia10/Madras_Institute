@@ -6,7 +6,7 @@
 |---|---|---|
 | `gold` | `#BB9436` | Aksen, garis, angka, teks besar di latar gelap (sampling logo resmi) |
 | `gold-soft` | `#D6BD7F` | Aksen teks di latar gelap |
-| `gold-deep` | `#8A6A1F` | Teks emas kecil di latar terang (kontras AA) |
+| `gold-deep` | `#7A5C18` | Teks emas kecil di latar terang (5,5:1 di ivory, AA) |
 | `navy` / `navy-deep` | `#06325C` / `#04223F` | Judul, tombol, section gelap (sampling logo resmi) |
 | `night` / `night-soft` | `#0A1420` / `#121F30` | Header, hero, footer, section sinematik |
 | `ivory` / `paper` | `#F4F0E6` / `#FBF8F1` | Section terang & latar baca |

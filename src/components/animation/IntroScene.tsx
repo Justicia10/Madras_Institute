@@ -5,7 +5,7 @@
 import Image from 'next/image'
 import { useCallback, useEffect, useRef } from 'react'
 
-import { getGsap, INTRO_DONE_EVENT, isIntroPlaying } from './gsap'
+import { type GsapModules, INTRO_DONE_EVENT, isIntroPlaying, loadGsap } from './gsap'
 
 const LAYERS = ['pages', 'base', 'nib', 'dot'] as const
 const NAME = 'MADRAS INSTITUTE'
@@ -20,6 +20,7 @@ export function IntroScene() {
   const skipRef = useRef<HTMLButtonElement>(null)
   const timelineRef = useRef<gsap.core.Timeline | null>(null)
   const doneRef = useRef(false)
+  const gsapRef = useRef<GsapModules['gsap'] | null>(null)
 
   const finish = useCallback(() => {
     if (doneRef.current) return
@@ -36,8 +37,8 @@ export function IntroScene() {
   const skip = useCallback(() => {
     const root = rootRef.current
     timelineRef.current?.kill()
-    if (!root) return finish()
-    const { gsap } = getGsap()
+    const gsap = gsapRef.current
+    if (!root || !gsap) return finish()
     gsap.to(root, { autoAlpha: 0, duration: 0.35, ease: 'power2.out', onComplete: finish })
   }, [finish])
 
@@ -46,7 +47,6 @@ export function IntroScene() {
     const root = rootRef.current
     if (!root) return finish()
 
-    const { gsap } = getGsap()
     skipRef.current?.focus({ preventScroll: true })
 
     const onKey = (e: KeyboardEvent) => {
@@ -54,56 +54,80 @@ export function IntroScene() {
     }
     window.addEventListener('keydown', onKey)
 
-    const ctx = gsap.context(() => {
-      const q = gsap.utils.selector(root)
-      const tl = gsap.timeline({
-        defaults: { ease: 'power3.out' },
-        onComplete: finish,
-      })
-      timelineRef.current = tl
+    let ctx: gsap.Context | null = null
+    let cancelled = false
+    // GSAP dimuat dinamis; selama dimuat, lapisan tetap tersembunyi oleh CSS
+    // dan pengaman 6 dtk tetap berlaku bila pemuatan gagal.
+    loadGsap().then(({ gsap }) => {
+      if (cancelled) return
+      gsapRef.current = gsap
+      ctx = gsap.context(() => {
+        const q = gsap.utils.selector(root)
+        const tl = gsap.timeline({
+          defaults: { ease: 'power3.out' },
+          onComplete: finish,
+        })
+        timelineRef.current = tl
+        // Dipercepat ±1,6× (total ±2,5 dtk) agar konten lebih cepat tampil (audit Des 2026 #3).
+        tl.timeScale(1.6)
 
-      gsap.set(q('[data-layer]'), { autoAlpha: 0 })
-      gsap.set(q('[data-letter]'), { autoAlpha: 0, yPercent: 60 })
+        gsap.set(q('[data-layer]'), { autoAlpha: 0 })
+        gsap.set(q('[data-letter]'), { autoAlpha: 0, yPercent: 60 })
 
-      tl.fromTo(
-        q('[data-layer="dot"]'),
-        { autoAlpha: 0, scale: 0.2, transformOrigin: '50% 12%' },
-        { autoAlpha: 1, scale: 1, duration: 0.7, ease: 'back.out(2)' },
-        0.25,
-      )
-        .fromTo(
-          q('[data-glow]'),
-          { autoAlpha: 0, scale: 0.4 },
-          { autoAlpha: 1, scale: 1, duration: 1.1, ease: 'power2.out' },
-          0.3,
+        tl.fromTo(
+          q('[data-layer="dot"]'),
+          { autoAlpha: 0, scale: 0.2, transformOrigin: '50% 12%' },
+          { autoAlpha: 1, scale: 1, duration: 0.7, ease: 'back.out(2)' },
+          0.25,
         )
-        .fromTo(
-          q('[data-layer="nib"]'),
-          { autoAlpha: 0, y: 26 },
-          { autoAlpha: 1, y: 0, duration: 0.7 },
-          0.75,
-        )
-        .fromTo(
-          q('[data-layer="pages"]'),
-          { autoAlpha: 0, clipPath: 'inset(0% 50% 0% 50%)' },
-          { autoAlpha: 1, clipPath: 'inset(0% 0% 0% 0%)', duration: 0.9, ease: 'expo.out' },
-          1.05,
-        )
-        .fromTo(
-          q('[data-layer="base"]'),
-          { autoAlpha: 0, clipPath: 'inset(0% 50% 0% 50%)' },
-          { autoAlpha: 1, clipPath: 'inset(0% 0% 0% 0%)', duration: 0.8, ease: 'expo.out' },
-          1.25,
-        )
-        .to(q('[data-letter]'), { autoAlpha: 1, yPercent: 0, duration: 0.6, stagger: 0.035 }, 1.55)
-        .fromTo(q('[data-rule]'), { scaleX: 0 }, { scaleX: 1, duration: 0.8, ease: 'expo.inOut' }, 1.7)
-        .to(q('[data-stage]'), { scale: 0.94, autoAlpha: 0, duration: 0.6, ease: 'power2.in' }, 2.85)
-        .to(root, { clipPath: 'inset(0% 0% 100% 0%)', duration: 0.9, ease: 'expo.inOut' }, 3.05)
-    }, root)
+          .fromTo(
+            q('[data-glow]'),
+            { autoAlpha: 0, scale: 0.4 },
+            { autoAlpha: 1, scale: 1, duration: 1.1, ease: 'power2.out' },
+            0.3,
+          )
+          .fromTo(
+            q('[data-layer="nib"]'),
+            { autoAlpha: 0, y: 26 },
+            { autoAlpha: 1, y: 0, duration: 0.7 },
+            0.75,
+          )
+          .fromTo(
+            q('[data-layer="pages"]'),
+            { autoAlpha: 0, clipPath: 'inset(0% 50% 0% 50%)' },
+            { autoAlpha: 1, clipPath: 'inset(0% 0% 0% 0%)', duration: 0.9, ease: 'expo.out' },
+            1.05,
+          )
+          .fromTo(
+            q('[data-layer="base"]'),
+            { autoAlpha: 0, clipPath: 'inset(0% 50% 0% 50%)' },
+            { autoAlpha: 1, clipPath: 'inset(0% 0% 0% 0%)', duration: 0.8, ease: 'expo.out' },
+            1.25,
+          )
+          .to(
+            q('[data-letter]'),
+            { autoAlpha: 1, yPercent: 0, duration: 0.6, stagger: 0.035 },
+            1.55,
+          )
+          .fromTo(
+            q('[data-rule]'),
+            { scaleX: 0 },
+            { scaleX: 1, duration: 0.8, ease: 'expo.inOut' },
+            1.7,
+          )
+          .to(
+            q('[data-stage]'),
+            { scale: 0.94, autoAlpha: 0, duration: 0.6, ease: 'power2.in' },
+            2.85,
+          )
+          .to(root, { clipPath: 'inset(0% 0% 100% 0%)', duration: 0.9, ease: 'expo.inOut' }, 3.05)
+      }, root)
+    }, finish)
 
     return () => {
+      cancelled = true
       window.removeEventListener('keydown', onKey)
-      ctx.revert()
+      ctx?.revert()
     }
   }, [finish, skip])
 

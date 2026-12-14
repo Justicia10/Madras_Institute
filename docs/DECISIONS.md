@@ -15,7 +15,7 @@ CLAUDE.md §0 dan §18. Semua dapat diubah — perbarui catatan ini bila berubah
 | D6 | **Header situs selalu gelap.** | Logo horizontal resmi hanya tersedia dengan teks putih; tidak membuat varian warna logo yang tidak resmi. |
 | D7 | Lapisan emblem untuk animasi (`public/brand/emblem-{dot,nib,pages,base}.png`) **dipisah dari piksel PNG resmi** berdasarkan warna/posisi — bukan digambar ulang/di-trace. | CLAUDE.md §2.7 & §3.2. Ganti dengan SVG resmi bila tersedia. |
 | D8 | Warna token: **gold `#BB9436`, navy `#06325C`** — disampling dari PNG logo resmi 6250 px (bukan kandidat `#BC9636`/`#0B3459` di CLAUDE.md). | Lebih akurat terhadap aset asli. Masih perlu konfirmasi kode warna resmi dari desainer. |
-| D9 | `--color-gold-deep: #8A6A1F` untuk teks emas kecil di latar terang. | Gold asli kontrasnya ±2.6:1 di ivory (gagal WCAG AA untuk teks kecil). |
+| D9 | `--color-gold-deep: #7A5C18` (5,5:1 di ivory) untuk teks emas kecil di latar terang; nilai awal #8A6A1F ternyata 4,43:1 (audit Des 2026). | Gold asli kontrasnya ±2.6:1 di ivory (gagal WCAG AA untuk teks kecil). |
 | D10 | Font: **Newsreader** (serif display & isi artikel), **Plus Jakarta Sans** (UI), **Amiri** (Arab) via `next/font/google` (self-hosted saat build, lisensi OFL). | Editorial, terbaca, mendukung transliterasi (ā, ṣ, ḥ) dan harakat. |
 | D11 | Rute publik berbahasa Indonesia: `/tentang`, `/program`, `/tulisan`, `/penulis/[slug]`, `/kegiatan`, `/kontak`, halaman CMS di `/[slug]`. Label menu publikasi: **"Tulisan"**, nama ruang: **"Madras Writings"**. | Bahasa utama MVP adalah Indonesia (CLAUDE.md §12). Nama final belum diputuskan (§18). |
 | D12 | **Kegiatan** & **Kontak** hanya muncul di navigasi/sitemap bila datanya ada (kegiatan terbit / kanal kontak diisi di Pengaturan situs). `/kontak` → 404 bila kosong. | "Jangan membuat halaman kosong hanya untuk memenuhi daftar." |
@@ -27,6 +27,9 @@ CLAUDE.md §0 dan §18. Semua dapat diubah — perbarui catatan ini bila berubah
 | D18 | Media: hanya JPEG/PNG/WebP/AVIF, maks 8 MB, dikonversi ke WebP; **SVG ditolak** (dapat memuat skrip). Nama file disanitasi. `clientUploads: true` untuk Vercel Blob. | CLAUDE.md §13.3 & batas body Vercel Functions. |
 | D19 | Production schema via **migrations** (`src/migrations`), dijalankan oleh `vercel-build` (`payload migrate && next build`). Development memakai `push` otomatis Payload. | CLAUDE.md §6.4 & §16.3. |
 | D20 | Region Vercel `sin1` (Singapura) di `vercel.json`. | Dekat dengan pembaca di Indonesia; pilih region Neon `aws-ap-southeast-1` agar latensi DB rendah. |
+| D21 | Audit Des 2026: font hanya preload subset `latin`, Amiri 1 ketebalan, intro ±2,5 dtk, GSAP dimuat dinamis, hero langsung tampil pada kunjungan ulang. | Performa mobile (LCP 5,6–6,6 dtk). |
+| D22 | Email via SMTP (`@payloadcms/email-nodemailer`), mati bila `SMTP_HOST` kosong. | Bisa Gmail sekarang, Resend setelah domain ada, tanpa ganti kode. |
+| D23 | Vercel Blob `alwaysInsertFields: true`. | Skema media sama di lokal & Vercel (bug Des 2026). |
 
 ## Asumsi konten (perlu dikonfirmasi tim)
 
