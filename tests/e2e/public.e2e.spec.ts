@@ -10,6 +10,7 @@ test.describe('Situs publik', () => {
   test('beranda terbuka dengan hero, pilar, dan motto', async ({ page }) => {
     await skipIntro(page)
     await page.goto('/')
+    await expect(page).toHaveTitle('Madras Institute')
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Menjaga akar')
     await expect(page.getByRole('heading', { name: /Fondasi yang menopang/ })).toBeVisible()
     await expect(page.locator('#main section [lang="ar"]').filter({ hasText: 'بالعلم' }).first()).toBeVisible()
