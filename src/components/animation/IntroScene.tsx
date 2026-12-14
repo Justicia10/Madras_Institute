@@ -156,11 +156,8 @@ export function IntroScene() {
       const finalLine = lines[lines.length - 1]
 
       ctx = gsap.context(() => {
-        gsap.from('[data-intro-ui]', { autoAlpha: 0, duration: 0.8, delay: 0.3 })
-        if (scene) {
-          gsap.from(canvasRef.current, { autoAlpha: 0, duration: 1.2, ease: 'power2.out' })
-          return
-        }
+        // Versi 3D memudar masuk lewat transisi CSS (tidak bergantung laju frame).
+        if (scene) return
         // Masuk: meja naik dari bawah, tangan turun ke halaman.
         gsap.from(desk, { yPercent: 18, autoAlpha: 0, duration: 1.1, ease: 'expo.out' })
         gsap.from(hand.firstElementChild, {
@@ -311,7 +308,7 @@ export function IntroScene() {
       <canvas
         ref={canvasRef}
         aria-hidden
-        className={`pointer-events-none absolute inset-0 h-full w-full ${mode === '3d' ? '' : 'invisible'}`}
+        className={`pointer-events-none absolute inset-0 h-full w-full transition-opacity duration-1000 ${mode === '3d' ? 'opacity-100' : 'invisible opacity-0'}`}
       />
       {mode === 'loading' && (
         <p

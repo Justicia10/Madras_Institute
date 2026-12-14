@@ -12,6 +12,7 @@ import {
   Material,
   Matrix4,
   Mesh,
+  MeshBasicMaterial,
   MeshPhysicalMaterial,
   MeshStandardMaterial,
   Object3D,
@@ -27,6 +28,7 @@ import {
   SpotLight,
   SRGBColorSpace,
   Texture,
+  TextureLoader,
   Vector3,
   WebGLRenderer,
   type Bone,
@@ -162,11 +164,32 @@ export async function createWritingScene(
   const disposables: Array<{ dispose(): void }> = []
   const track = <T extends { dispose(): void }>(x: T) => (disposables.push(x), x)
 
+  // ---- Tekstur foto (Figma AI, public/textures) + model tangan, dimuat paralel ----
+  // Bila sebuah tekstur gagal dimuat, dipakai tekstur prosedural sebagai cadangan.
+  const loader = new TextureLoader()
+  const photo = (name: string) =>
+    loader
+      .loadAsync(`/textures/${name}.webp`)
+      .then((t) => {
+        t.colorSpace = SRGBColorSpace
+        t.anisotropy = lowPower ? 4 : 8
+        return track(t)
+      })
+      .catch(() => null)
+  const [gltf, deskPhoto, paperPhoto, leatherPhoto, shelfPhoto] = await Promise.all([
+    new GLTFLoader().loadAsync(HAND_URL),
+    photo('desk'),
+    photo('paper'),
+    photo('leather'),
+    photo('shelf'),
+  ])
+  const paperImage = (paperPhoto?.image as CanvasImageSource | undefined) ?? null
+
   // ---- Meja kayu tua ----
   const woodSize = lowPower ? 512 : 1024
-  const woodTex = track(tex(woodCanvas(woodSize)))
+  const woodTex = deskPhoto ?? track(tex(woodCanvas(woodSize)))
   woodTex.wrapS = woodTex.wrapT = RepeatWrapping
-  woodTex.repeat.set(1.6, 1)
+  woodTex.repeat.set(deskPhoto ? 1.25 : 1.6, deskPhoto ? 0.75 : 1)
   const desk = new Mesh(
     track(new BoxGeometry(1.6, 0.05, 0.95)),
     track(new MeshStandardMaterial({ map: woodTex, roughness: 0.62, metalness: 0 })),
@@ -179,13 +202,17 @@ export async function createWritingScene(
   {
     const wall = new Mesh(
       track(new PlaneGeometry(2.6, 1.3)),
-      track(
-        new MeshStandardMaterial({
-          map: track(tex(shelfCanvas(lowPower ? 1024 : 2048, lowPower ? 512 : 1024))),
-          roughness: 1,
-        }),
-      ),
+      // Foto rak sudah membawa cahayanya sendiri → material tanpa pencahayaan.
+      shelfPhoto
+        ? track(new MeshBasicMaterial({ map: shelfPhoto, color: new Color(0.62, 0.62, 0.62) }))
+        : track(
+            new MeshStandardMaterial({
+              map: track(tex(shelfCanvas(lowPower ? 1024 : 2048, lowPower ? 512 : 1024))),
+              roughness: 1,
+            }),
+          ),
     )
+    wall.scale.y = shelfPhoto ? 1.13 : 1 // rasio foto 16:9
     wall.position.set(0.1, 0.55, -0.7)
     scene.add(wall)
   }
@@ -193,7 +220,7 @@ export async function createWritingScene(
   // ---- Kertas tulisan (melengkung halus) ----
   const TW = lowPower ? 1024 : 2048
   const TH = Math.round((TW * SHEET_H) / SHEET_W)
-  const paperBase = paperCanvas(TW, TH, { ruled: true, seed: 5 })
+  const paperBase = paperCanvas(TW, TH, { ruled: true, seed: 5, image: paperImage })
   const textCanvas = document.createElement('canvas')
   textCanvas.width = TW
   textCanvas.height = TH
@@ -259,7 +286,7 @@ export async function createWritingScene(
   scene.add(props)
   {
     const kitab = new Group()
-    const leather = track(tex(leatherCanvas(256, [70, 40, 22], 21)))
+    const leather = leatherPhoto ?? track(tex(leatherCanvas(256, [70, 40, 22], 21)))
     const cover = new Mesh(
       track(new BoxGeometry(0.36, 0.012, 0.25)),
       track(new MeshStandardMaterial({ map: leather, roughness: 0.75 })),
@@ -280,6 +307,7 @@ export async function createWritingScene(
                   arabicFont,
                   side > 0 ? 2 : 9,
                   filler,
+                  paperImage,
                 ),
               ),
             ),
@@ -301,13 +329,16 @@ export async function createWritingScene(
       [30, 50, 70],
       [60, 45, 25],
     ]
+    // Warna pengganti (multiply di atas foto kulit): marun, biru tua, cokelat.
+    const tints = ['#d08a7a', '#8fa6c4', '#ffffff']
     let y = 0
     colors.forEach((c, i) => {
       const h = 0.035 + i * 0.006
       const pagesMat = track(new MeshStandardMaterial({ color: '#e3d3ad', roughness: 0.95 }))
       const coverMat = track(
         new MeshStandardMaterial({
-          map: track(tex(leatherCanvas(256, c, 30 + i))),
+          map: leatherPhoto ?? track(tex(leatherCanvas(256, c, 30 + i))),
+          color: leatherPhoto ? tints[i] : '#ffffff',
           roughness: 0.7,
         }),
       )
@@ -392,7 +423,6 @@ export async function createWritingScene(
   const pen = buildPen()
   rig.add(pen)
 
-  const gltf = await new GLTFLoader().loadAsync(HAND_URL)
   const hand = gltf.scene
   const bones = new Map<string, Bone>()
   hand.traverse((o) => {

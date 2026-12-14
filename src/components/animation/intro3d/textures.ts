@@ -111,13 +111,19 @@ export function woodCanvas(size: number): HTMLCanvasElement {
 export function paperCanvas(
   w: number,
   h: number,
-  opts: { ruled?: boolean; seed?: number } = {},
+  opts: { ruled?: boolean; seed?: number; image?: CanvasImageSource | null } = {},
 ): HTMLCanvasElement {
   const c = document.createElement('canvas')
   c.width = w
   c.height = h
   const ctx = c.getContext('2d')!
   const { fbm, rand } = makeNoise(opts.seed ?? 3)
+  if (opts.image) {
+    // Foto kertas (tekstur hasil Figma AI) bila tersedia.
+    ctx.drawImage(opts.image, 0, 0, w, h)
+    if (opts.ruled) drawRuled(ctx, w, h)
+    return c
+  }
   const img = ctx.createImageData(w, h)
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
@@ -137,31 +143,28 @@ export function paperCanvas(
   ctx.putImageData(img, 0, 0)
   // Noda usia
   for (let n = 0; n < 6; n++) {
-    const g = ctx.createRadialGradient(
-      rand() * w,
-      rand() * h,
-      0,
-      rand() * w,
-      rand() * h,
-      w * (0.05 + rand() * 0.1),
-    )
+    const sx = rand() * w
+    const sy = rand() * h
+    const g = ctx.createRadialGradient(sx, sy, 0, sx, sy, w * (0.05 + rand() * 0.1))
     g.addColorStop(0, 'rgba(150,110,50,0.10)')
     g.addColorStop(1, 'rgba(150,110,50,0)')
     ctx.fillStyle = g
     ctx.fillRect(0, 0, w, h)
   }
-  if (opts.ruled) {
-    ctx.strokeStyle = 'rgba(187,148,54,0.28)'
-    ctx.lineWidth = Math.max(1, h / 900)
-    const gap = h / 13
-    for (let y = gap * 1.4; y < h - gap * 0.4; y += gap) {
-      ctx.beginPath()
-      ctx.moveTo(w * 0.04, y)
-      ctx.lineTo(w * 0.96, y)
-      ctx.stroke()
-    }
-  }
+  if (opts.ruled) drawRuled(ctx, w, h)
   return c
+}
+
+function drawRuled(ctx: CanvasRenderingContext2D, w: number, h: number) {
+  ctx.strokeStyle = 'rgba(160,120,40,0.3)'
+  ctx.lineWidth = Math.max(1, h / 900)
+  const gap = h / 13
+  for (let y = gap * 1.4; y < h - gap * 0.4; y += gap) {
+    ctx.beginPath()
+    ctx.moveTo(w * 0.04, y)
+    ctx.lineTo(w * 0.96, y)
+    ctx.stroke()
+  }
 }
 
 /** Halaman kitab tua: kertas + baris-baris teks Arab samar (dari teks resmi Madras). */
@@ -171,8 +174,9 @@ export function kitabPageCanvas(
   font: string,
   seed: number,
   filler: string[],
+  image?: CanvasImageSource | null,
 ): HTMLCanvasElement {
-  const c = paperCanvas(w, h, { seed })
+  const c = paperCanvas(w, h, { seed, image })
   const ctx = c.getContext('2d')!
   ctx.fillStyle = 'rgba(40,25,10,0.55)'
   ctx.direction = 'rtl'
