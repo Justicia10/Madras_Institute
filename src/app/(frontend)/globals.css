@@ -305,20 +305,14 @@
 }
 html[data-intro='play'] .intro-scene {
   display: flex;
-  /* Pengaman: bila JavaScript gagal, layar intro hilang sendiri. */
+}
+/* Pengaman: bila JavaScript gagal (intro belum ditandai data-ready), layar intro
+   hilang sendiri. Bila JS aktif, intro menunggu tekan-tahan atau "Lewati intro". */
+html[data-intro='play'] .intro-scene:not([data-ready]) {
   animation: intro-failsafe 0.6s ease 6s forwards;
 }
 html[data-intro='play'] body {
   overflow: hidden;
-}
-/* State awal sebelum GSAP mengambil alih (mencegah kilatan emblem utuh). */
-html[data-intro='play'] .intro-scene [data-layer],
-html[data-intro='play'] .intro-scene [data-letter],
-html[data-intro='play'] .intro-scene [data-glow] {
-  opacity: 0;
-}
-html[data-intro='play'] .intro-scene [data-rule] {
-  transform: scaleX(0);
 }
 @keyframes intro-failsafe {
   to {

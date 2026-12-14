@@ -10,9 +10,10 @@ test.describe('Situs publik', () => {
   test('beranda terbuka dengan hero, pilar, dan motto', async ({ page }) => {
     await skipIntro(page)
     await page.goto('/')
+    await expect(page).toHaveTitle('Madras Institute')
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Menjaga akar')
     await expect(page.getByRole('heading', { name: /Fondasi yang menopang/ })).toBeVisible()
-    await expect(page.locator('#main [lang="ar"]').filter({ hasText: 'بالعلم' }).first()).toBeVisible()
+    await expect(page.locator('#main section [lang="ar"]').filter({ hasText: 'بالعلم' }).first()).toBeVisible()
   })
 
   test('entrance scene tampil sekali dan dapat dilewati', async ({ page }) => {
@@ -23,6 +24,31 @@ test.describe('Situs publik', () => {
     await expect(page.locator('html')).not.toHaveAttribute('data-intro', 'play')
     await page.reload()
     await expect(page.getByRole('button', { name: 'Lewati intro' })).toBeHidden()
+  })
+
+  test('entrance scene: tekan & tahan (mouse) mengisi tinta lalu masuk ke beranda', async ({ page }) => {
+    await page.goto('/')
+    const hold = page.getByRole('button', { name: /Tekan dan tahan/ })
+    await expect(hold).toBeVisible()
+    const box = (await hold.boundingBox())!
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+    await page.mouse.down()
+    // Melepas terlalu cepat tidak membuka beranda.
+    await page.waitForTimeout(600)
+    await page.mouse.up()
+    await expect(page.locator('html')).toHaveAttribute('data-intro', 'play')
+    await page.mouse.down()
+    await expect(page.locator('html')).not.toHaveAttribute('data-intro', 'play', { timeout: 10_000 })
+    await page.mouse.up()
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+  })
+
+  test('entrance scene: tahan Spasi dengan keyboard juga bisa masuk', async ({ page }) => {
+    await page.goto('/')
+    await expect(page.getByRole('button', { name: /Tekan dan tahan/ })).toBeFocused()
+    await page.keyboard.down(' ')
+    await expect(page.locator('html')).not.toHaveAttribute('data-intro', 'play', { timeout: 10_000 })
+    await page.keyboard.up(' ')
   })
 
   test('navigasi desktop menuju halaman utama', async ({ page }) => {

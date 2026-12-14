@@ -87,6 +87,12 @@ docs/                 DECISIONS, DEPLOYMENT, CMS_WORKFLOW, ARCHITECTURE, DESIGN_
 Lihat [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) (Neon + Vercel Blob + Vercel, migrasi,
 backup). Panduan pengelola konten: [docs/CMS_WORKFLOW.md](docs/CMS_WORKFLOW.md).
 
+## Kredit aset
+
+- Model tangan 3D `public/models/hand-right.glb`: *generic-hand* dari [WebXR Input Profiles](https://github.com/immersive-web/webxr-input-profiles) (W3C Immersive Web), lisensi [W3C Software and Document License](https://www.w3.org/Consortium/Legal/copyright-software) — lihat `public/models/LICENSE-hand.txt`.
+- Tekstur intro `public/textures/*.webp` (meja, kertas, kulit, rak kitab): dibuat dengan Figma AI untuk Madras Institute.
+- three.js (MIT).
+
 ## Catatan
 
 - File di `Profile/` dan `Kajian/` (PDF & poster) sengaja **tidak** di-commit.
