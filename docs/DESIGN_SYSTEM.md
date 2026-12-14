@@ -40,7 +40,7 @@ Section terang/gelap berselang secara naratif: hero (night) → filosofi (ivory)
 
 | Pola | Komponen | Catatan |
 |---|---|---|
-| Entrance scene | `IntroScene` + `WritingHand` | Beranda saja, sekali per sesi. Halaman kitab 3D (CSS perspective), tangan menulis bahasa Arab kanan→kiri; **tekan & tahan** (mouse/sentuh/Spasi/Enter) mempercepat tulisan & mengisi meteran TINTA (±2,6 dtk); lepas → meteran turun. Penuh → kamera tegak & menyelam ke motto (±2,3 dtk) → beranda. "Lewati intro" & Escape; pengaman CSS 6 dtk bila JS gagal |
+| Entrance scene | `IntroScene` + `intro3d/scene.ts` (cadangan: `WritingHand` SVG) | Beranda saja, sekali per sesi. Adegan 3D meja belajar dengan lampu hangat & bayangan; tangan 3D menulis bahasa Arab kanan→kiri di kertas. **Tekan & tahan** (mouse/sentuh/Spasi/Enter) mempercepat tulisan & mengisi meteran TINTA (2,6 dtk, berbasis waktu nyata); lepas → turun. Penuh → tangan terangkat, kamera menyelam ke motto → beranda. "Lewati intro" & Escape; pengaman CSS 6 dtk bila JS gagal |
 | Layered parallax | `HeroMotion` + `data-depth` | Scrub native, amplitudo 220/140/70 px (desktop/tablet/mobile), kaligrafi hanya desktop |
 | Scroll text reveal | `ScrubText` | Pin hanya di desktop ≥1024 px; mobile scrub ringan |
 | Staggered/line/image reveal | `Reveal` + `data-reveal` | `once`, transform/opacity/clip-path |

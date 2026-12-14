@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { type GsapModules, INTRO_DONE_EVENT, isIntroPlaying, loadGsap } from './gsap'
+import type { WritingScene } from './intro3d/scene'
 import { PEN_TIP, WritingHand } from './WritingHand'
 
 /**
@@ -26,6 +27,33 @@ const GAUGE_BARS = 6
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v))
 
+/** WebGL tersedia & pengguna tidak meminta hemat data → pakai adegan 3D. */
+function canUse3D(): boolean {
+  const conn = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection
+  if (conn?.saveData) return false
+  try {
+    const c = document.createElement('canvas')
+    return Boolean(c.getContext('webgl2') || c.getContext('webgl'))
+  } catch {
+    return false
+  }
+}
+
+/** Memuat adegan 3D (three.js + model tangan) secara dinamis; gagal → null. */
+async function create3D(canvas: HTMLCanvasElement): Promise<WritingScene | null> {
+  const lowPower =
+    window.matchMedia('(max-width: 767px)').matches || (navigator.hardwareConcurrency ?? 8) <= 4
+  const font =
+    getComputedStyle(document.documentElement).getPropertyValue('--font-amiri').trim() || 'serif'
+  await document.fonts.load(`64px ${font}`, 'بالعلم').catch(() => undefined)
+  const { createWritingScene } = await import('./intro3d/scene')
+  const timeout = new Promise<null>((resolve) => setTimeout(() => resolve(null), 8000))
+  return Promise.race([
+    createWritingScene(canvas, { lines: LINES, arabicFont: font, lowPower }),
+    timeout,
+  ])
+}
+
 /**
  * Entrance scene interaktif "tekan & tahan": tangan menulis di halaman kitab
  * (2.5D). Menahan klik/sentuh/Spasi/Enter membuat tulisan makin banyak; saat
@@ -42,6 +70,8 @@ export function IntroScene() {
   const lineRefs = useRef<Array<HTMLParagraphElement | null>>([])
   const barRefs = useRef<Array<HTMLSpanElement | null>>([])
   const percentRef = useRef<HTMLSpanElement>(null)
+  const canvasRef = useRef<HTMLCanvasElement>(null)
+  const sceneRef = useRef<WritingScene | null>(null)
 
   const gsapRef = useRef<GsapModules['gsap'] | null>(null)
   const holdingRef = useRef(false)
@@ -49,6 +79,8 @@ export function IntroScene() {
   const finishingRef = useRef(false)
   const doneRef = useRef(false)
   const [holding, setHolding] = useState(false)
+  // 'loading' → menyiapkan adegan; '3d' → three.js; '2d' → ilustrasi SVG (cadangan).
+  const [mode, setMode] = useState<'loading' | '3d' | '2d'>('loading')
 
   const finish = useCallback(() => {
     if (doneRef.current) return
@@ -103,9 +135,19 @@ export function IntroScene() {
     let tick: (() => void) | null = null
     let ctx: gsap.Context | null = null
 
-    loadGsap().then(({ gsap }) => {
+    loadGsap().then(async ({ gsap }) => {
       if (cancelled) return
       gsapRef.current = gsap
+      let scene: WritingScene | null = null
+      if (canUse3D() && canvasRef.current) {
+        scene = await create3D(canvasRef.current).catch(() => null)
+      }
+      if (cancelled) {
+        scene?.dispose()
+        return
+      }
+      sceneRef.current = scene
+      setMode(scene ? '3d' : '2d')
       const stage = stageRef.current!
       const desk = deskRef.current!
       const page = pageRef.current!
@@ -114,6 +156,11 @@ export function IntroScene() {
       const finalLine = lines[lines.length - 1]
 
       ctx = gsap.context(() => {
+        gsap.from('[data-intro-ui]', { autoAlpha: 0, duration: 0.8, delay: 0.3 })
+        if (scene) {
+          gsap.from(canvasRef.current, { autoAlpha: 0, duration: 1.2, ease: 'power2.out' })
+          return
+        }
         // Masuk: meja naik dari bawah, tangan turun ke halaman.
         gsap.from(desk, { yPercent: 18, autoAlpha: 0, duration: 1.1, ease: 'expo.out' })
         gsap.from(hand.firstElementChild, {
@@ -132,10 +179,21 @@ export function IntroScene() {
         if (finishingRef.current) return
         const nx = e.clientX / window.innerWidth - 0.5
         const ny = e.clientY / window.innerHeight - 0.5
+        if (scene) return scene.setPointer(nx, ny)
         tiltX(nx * 8)
         tiltY(ny * -14)
       }
       window.addEventListener('pointermove', onMove)
+      const onResize = () => scene?.resize()
+      window.addEventListener('resize', onResize)
+
+      const updateGauge = (p: number) => {
+        const filled = Math.round(p * GAUGE_BARS)
+        barRefs.current.forEach((bar, i) => {
+          if (bar) bar.dataset.on = String(GAUGE_BARS - 1 - i < filled)
+        })
+        if (percentRef.current) percentRef.current.textContent = `${Math.round(p * 100)}%`
+      }
 
       const render = (p: number, holdingNow: boolean, time: number) => {
         // Progres tiap baris: baris ke-i terisi pada rentang [i/N, (i+1)/N].
@@ -157,17 +215,27 @@ export function IntroScene() {
         const wobbleY = Math.cos(time * speed * 1.3) * amp * 0.7
         hand.style.transform = `translate3d(${x - PEN_TIP.x + wobbleX}px, ${y - PEN_TIP.y + wobbleY}px, 0) rotateX(-10deg) translateZ(24px) rotateZ(${holdingNow ? Math.sin(time * 31) * 1.5 : 0}deg)`
 
-        const filled = Math.round(p * GAUGE_BARS)
-        barRefs.current.forEach((bar, i) => {
-          if (bar) bar.dataset.on = String(GAUGE_BARS - 1 - i < filled)
-        })
-        if (percentRef.current) percentRef.current.textContent = `${Math.round(p * 100)}%`
+        updateGauge(p)
       }
 
       const dive = () => {
         finishingRef.current = true
         holdingRef.current = false
         setHolding(false)
+        if (scene) {
+          gsap.to('[data-intro-ui]', { autoAlpha: 0, duration: 0.3 })
+          scene
+            .dive()
+            .then(() =>
+              gsap.to(root, {
+                autoAlpha: 0,
+                duration: 0.45,
+                ease: 'power2.out',
+                onComplete: finish,
+              }),
+            )
+          return
+        }
         const tl = gsap.timeline({ onComplete: finish })
         // 1) Tangan terangkat, kamera tegak di atas halaman.
         tl.to(hand, { y: '-=160', autoAlpha: 0, duration: 0.55, ease: 'power2.in' })
@@ -193,21 +261,32 @@ export function IntroScene() {
           .to(root, { autoAlpha: 0, duration: 0.45, ease: 'power2.out' }, 1.85)
       }
 
+      // Progres berbasis waktu nyata (bukan jumlah frame): perangkat lambat tetap
+      // penuh dalam ±${HOLD_SECONDS} dtk. Lonjakan frame dibatasi 0,5 dtk.
+      let last = performance.now()
       tick = () => {
         if (finishingRef.current) return
-        const dt = gsap.ticker.deltaRatio(60) / 60
+        const now = performance.now()
+        const dt = Math.min(0.5, (now - last) / 1000)
+        last = now
         let p = progressRef.current
         if (holdingRef.current) p += dt / HOLD_SECONDS
         else if (p > IDLE_TARGET) p -= dt / DECAY_SECONDS
         else p = Math.min(IDLE_TARGET, p + dt / 6)
         p = clamp01(p)
         progressRef.current = p
-        render(p, holdingRef.current, gsap.ticker.time)
+        if (scene) {
+          scene.render(p, holdingRef.current, gsap.ticker.time)
+          updateGauge(p)
+        } else render(p, holdingRef.current, gsap.ticker.time)
         if (p >= 1) dive()
       }
       gsap.ticker.add(tick)
 
-      cleanupExtra = () => window.removeEventListener('pointermove', onMove)
+      cleanupExtra = () => {
+        window.removeEventListener('pointermove', onMove)
+        window.removeEventListener('resize', onResize)
+      }
     }, finish)
 
     return () => {
@@ -217,6 +296,8 @@ export function IntroScene() {
       cleanupExtra?.()
       if (tick) gsapRef.current?.ticker.remove(tick)
       ctx?.revert()
+      sceneRef.current?.dispose()
+      sceneRef.current = null
     }
   }, [finish, skip, setHold])
 
@@ -226,10 +307,25 @@ export function IntroScene() {
       className="intro-scene fixed inset-0 z-[90] select-none flex-col items-center justify-center overflow-hidden bg-night text-ivory"
       style={{ WebkitTouchCallout: 'none' }}
     >
-      {/* Cahaya lampu meja */}
+      {/* Adegan 3D (three.js): meja belajar, kitab, tangan menulis */}
+      <canvas
+        ref={canvasRef}
+        aria-hidden
+        className={`pointer-events-none absolute inset-0 h-full w-full ${mode === '3d' ? '' : 'invisible'}`}
+      />
+      {mode === 'loading' && (
+        <p
+          aria-hidden
+          className="pointer-events-none absolute inset-x-0 top-1/2 text-center text-xs uppercase tracking-[0.3em] text-ivory/50"
+        >
+          Menyiapkan meja belajar…
+        </p>
+      )}
+
+      {/* Cahaya lampu meja (versi 2D) */}
       <div
         aria-hidden
-        className="pointer-events-none absolute left-1/2 top-[28%] h-[70vmin] w-[90vmin] -translate-x-1/2 rounded-full bg-gold/20 blur-[100px]"
+        className={`pointer-events-none absolute left-1/2 top-[28%] h-[70vmin] w-[90vmin] -translate-x-1/2 rounded-full bg-gold/20 blur-[100px] ${mode === '2d' ? '' : 'hidden'}`}
       />
 
       {/* Area tekan-tahan: seluruh adegan adalah satu tombol */}
@@ -252,7 +348,7 @@ export function IntroScene() {
       <div
         ref={stageRef}
         aria-hidden
-        className="pointer-events-none relative z-0 -mt-[12vh] [perspective:1000px]"
+        className={`pointer-events-none relative z-0 -mt-[12vh] [perspective:1000px] ${mode === '2d' ? '' : 'invisible'}`}
       >
         <div
           ref={deskRef}
