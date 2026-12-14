@@ -28,7 +28,7 @@ Section terang/gelap berselang secara naratif: hero (night) → filosofi (ivory)
 - `.ruled-lines` — garis halaman kitab (ngaderes: kitab dibaca hingga lusuh).
 - Kaligrafi samar **دَرَسَ** (akar kata *darasa*) di hero.
 - Garis emas tipis — "garis presisi" (itqan) dari filosofi logo.
-- Emblem resmi; lapisannya dipisah dari PNG asli untuk animasi.
+- Emblem resmi di hero; ilustrasi tangan-pena orisinal di entrance scene (tanpa wajah).
 
 ## Komponen
 
@@ -40,7 +40,7 @@ Section terang/gelap berselang secara naratif: hero (night) → filosofi (ivory)
 
 | Pola | Komponen | Catatan |
 |---|---|---|
-| Entrance scene | `IntroScene` | Beranda saja, sekali per sesi, ±3,5 dtk, tombol "Lewati intro" & Escape, failsafe CSS 6 dtk, tanpa progress palsu |
+| Entrance scene | `IntroScene` + `WritingHand` | Beranda saja, sekali per sesi. Halaman kitab 3D (CSS perspective), tangan menulis bahasa Arab kanan→kiri; **tekan & tahan** (mouse/sentuh/Spasi/Enter) mempercepat tulisan & mengisi meteran TINTA (±2,6 dtk); lepas → meteran turun. Penuh → kamera tegak & menyelam ke motto (±2,3 dtk) → beranda. "Lewati intro" & Escape; pengaman CSS 6 dtk bila JS gagal |
 | Layered parallax | `HeroMotion` + `data-depth` | Scrub native, amplitudo 220/140/70 px (desktop/tablet/mobile), kaligrafi hanya desktop |
 | Scroll text reveal | `ScrubText` | Pin hanya di desktop ≥1024 px; mobile scrub ringan |
 | Staggered/line/image reveal | `Reveal` + `data-reveal` | `once`, transform/opacity/clip-path |
